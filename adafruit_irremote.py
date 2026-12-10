@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import array
+import gc
 import time
 from collections import namedtuple
 
@@ -99,8 +100,19 @@ def bin_data(pulses: list) -> list[list]:
     return bins
 
 
+# Approximate temporary heap needed per pulse for the decoder's copies,
+# parity slices, and pulse bins.
+_MIN_FREE_HEAP_PER_PULSE = 48
+
+
 def decode_bits(pulses: list) -> NamedTuple:
     """Decode the pulses into bits."""
+
+    # Reject captures that cannot fit the decoder's temporary allocations before
+    # copying them. Keep the original sequence on the exception for inspection.
+    if len(pulses) > gc.mem_free() // _MIN_FREE_HEAP_PER_PULSE:
+        msg = UnparseableIRMessage(pulses, reason="Too long")
+        raise FailedToDecode(msg)
 
     # TODO The name pulses is redefined several times below, so we'll stash the
     # original in a separate variable for now. It might be worth refactoring to
