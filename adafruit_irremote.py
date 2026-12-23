@@ -419,19 +419,14 @@ class GenericTransmit:
         if self.trail is not None:
             durations[-1] = self.trail
         out = len(self.header)
-        bit_count = 0
-        for byte_index, _ in enumerate(data):
-            for i in range(7, -1, -1):
-                if (data[byte_index] & 1 << i) > 0:
-                    durations[out] = self.one[0]
-                    durations[out + 1] = self.one[1]
-                else:
-                    durations[out] = self.zero[0]
-                    durations[out + 1] = self.zero[1]
-                out += 2
-                bit_count += 1
-                if bit_count >= bits_to_send:
-                    break
+        for bit in range(bits_to_send):
+            if data[bit // 8] & (0x80 >> (bit % 8)):
+                durations[out] = self.one[0]
+                durations[out + 1] = self.one[1]
+            else:
+                durations[out] = self.zero[0]
+                durations[out + 1] = self.zero[1]
+            out += 2
 
         if self.debug:
             print(durations)
